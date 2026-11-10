@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "core",
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -140,3 +141,5 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+# Use our own User model (must be set before the first migration)
+AUTH_USER_MODEL = "accounts.User"
