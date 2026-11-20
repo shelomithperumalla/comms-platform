@@ -35,3 +35,36 @@ class LoginSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         data["user"] = UserSerializer(self.user).data
         return data
+
+
+class UserManagementSerializer(serializers.ModelSerializer):
+    """Used by administrators to view users and change role / organization."""
+
+    class Meta:
+        model = User
+        fields = (
+            "id", "email", "first_name", "last_name",
+            "role", "organization", "is_active",
+        )
+        # Admins may change only: role, organization, is_active
+        read_only_fields = ("id", "email", "first_name", "last_name")
+
+    def validate_organization(self, value):
+        admin_org = self.context["request"].user.organization
+        if value is not None and value != admin_org:
+            raise serializers.ValidationError(
+                "You can only assign users to your own organization."
+            )
+        return value
+
+    def validate(self, attrs):
+        me = self.context["request"].user
+        if self.instance == me:
+            new_role = attrs.get("role", me.role)
+            still_active = attrs.get("is_active", me.is_active)
+            if new_role != User.Role.ADMINISTRATOR or not still_active:
+                raise serializers.ValidationError(
+                    "You cannot remove your own administrator access "
+                    "or deactivate your own account."
+                )
+        return attrs
