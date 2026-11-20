@@ -13,4 +13,5 @@ urlpatterns = [
     path("api/", include("core.urls")),
     path("api/auth/", include("accounts.urls")),
     path("api/", include(router.urls)),
+    path("api/", include("audiences.urls")),
 ]

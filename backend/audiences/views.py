@@ -1,3 +1,20 @@
-from django.shortcuts import render
+from rest_framework import viewsets
+from rest_framework.exceptions import ValidationError
 
-# Create your views here.
+from .models import AudienceMember
+from .serializers import AudienceMemberSerializer
+
+
+class AudienceMemberViewSet(viewsets.ModelViewSet):
+    serializer_class = AudienceMemberSerializer
+
+    def get_queryset(self):
+        return AudienceMember.objects.filter(
+            organization=self.request.user.organization
+        )
+
+    def perform_create(self, serializer):
+        org = self.request.user.organization
+        if org is None:
+            raise ValidationError("Your user is not linked to an organization.")
+        serializer.save(organization=org)
