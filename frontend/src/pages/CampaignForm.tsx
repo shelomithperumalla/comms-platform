@@ -18,7 +18,7 @@ type Segment = { id: number; name: string; member_count: number };
 const fieldStyle = { width: "100%", padding: 8 };
 const errorStyle = { color: "crimson", margin: "4px 0 0" };
 
-function CampaignForm() {
+function CampaignForm({ onSaved }: { onSaved: () => void }) {
   const [segments, setSegments] = useState<Segment[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +51,7 @@ function CampaignForm() {
       });
       setMessage("Campaign saved as draft.");
       reset();
+      onSaved();
     } catch {
       setError("Could not save the campaign. Try logging in again.");
     }

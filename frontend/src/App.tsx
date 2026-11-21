@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api/client";
 import LoginPage from "./pages/LoginPage";
 import CampaignForm from "./pages/CampaignForm";
+import CampaignList from "./pages/CampaignList";
 
 type Health = { status: string; service: string };
 
@@ -11,6 +12,7 @@ function App() {
   );
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!loggedIn) return;
@@ -46,7 +48,8 @@ function App() {
           Backend: {health.status} ({health.service})
         </p>
       )}
-      <CampaignForm />
+<CampaignForm onSaved={() => setRefreshKey((k) => k + 1)} />
+<CampaignList refreshKey={refreshKey} />
     </main>
   );
 }
