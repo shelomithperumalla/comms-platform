@@ -3,6 +3,7 @@ import { api } from "./api/client";
 import LoginPage from "./pages/LoginPage";
 import CampaignForm from "./pages/CampaignForm";
 import CampaignList from "./pages/CampaignList";
+import AudiencePage from "./pages/AudiencePage";
 
 type Health = { status: string; service: string };
 
@@ -13,6 +14,7 @@ function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [page, setPage] = useState<"campaigns" | "audience">("campaigns");
 
   useEffect(() => {
     if (!loggedIn) return;
@@ -48,8 +50,22 @@ function App() {
           Backend: {health.status} ({health.service})
         </p>
       )}
-<CampaignForm onSaved={() => setRefreshKey((k) => k + 1)} />
-<CampaignList refreshKey={refreshKey} />
+<div style={{ margin: "16px 0" }}>
+  <button onClick={() => setPage("campaigns")} disabled={page === "campaigns"}>
+    Campaigns
+  </button>{" "}
+  <button onClick={() => setPage("audience")} disabled={page === "audience"}>
+    Audience
+  </button>
+</div>
+
+{page === "campaigns" && (
+  <>
+    <CampaignForm onSaved={() => setRefreshKey((k) => k + 1)} />
+    <CampaignList refreshKey={refreshKey} />
+  </>
+)}
+{page === "audience" && <AudiencePage />}
     </main>
   );
 }
