@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Campaign
+from .models import Campaign, MessageTemplate
 
 
 class CampaignSerializer(serializers.ModelSerializer):
@@ -16,3 +16,11 @@ class CampaignSerializer(serializers.ModelSerializer):
         if value is not None and value.organization != org:
             raise serializers.ValidationError("Segment not found.")
         return value
+class MessageTemplateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MessageTemplate
+        fields = [
+            "id", "name", "channel", "language",
+            "subject", "body", "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
