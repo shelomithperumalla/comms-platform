@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api/client";
 import LoginPage from "./pages/LoginPage";
+import CampaignForm from "./pages/CampaignForm";
 
 type Health = { status: string; service: string };
 
@@ -45,6 +46,7 @@ function App() {
           Backend: {health.status} ({health.service})
         </p>
       )}
+      <CampaignForm />
     </main>
   );
 }
