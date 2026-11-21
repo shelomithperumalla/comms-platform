@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "audiences",
+    "campaigns",
 ]
 
 MIDDLEWARE = [
