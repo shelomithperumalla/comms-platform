@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+from translator import SUPPORTED_LANGUAGES, translate_text
 
 app = FastAPI(
     title="Comms Platform AI Service",
@@ -8,7 +11,42 @@ app = FastAPI(
 )
 
 
+class TranslateRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    target_language: str
+
+
+class TranslateResponse(BaseModel):
+    original_text: str
+    target_language: str
+    translated_text: str
+    provider: str
+
+
 @app.get("/health")
 def health_check():
     """Tiny endpoint Django (and we) can call to check the AI service is alive."""
     return {"status": "ok", "service": "ai_service"}
+
+
+@app.get("/languages")
+def list_languages():
+    """The languages the platform can translate into."""
+    return SUPPORTED_LANGUAGES
+
+
+@app.post("/translate", response_model=TranslateResponse)
+def translate(request: TranslateRequest):
+    if request.target_language not in SUPPORTED_LANGUAGES:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported language. Use one of: "
+            + ", ".join(SUPPORTED_LANGUAGES),
+        )
+    translated, provider = translate_text(request.text, request.target_language)
+    return TranslateResponse(
+        original_text=request.text,
+        target_language=request.target_language,
+        translated_text=translated,
+        provider=provider,
+    )
