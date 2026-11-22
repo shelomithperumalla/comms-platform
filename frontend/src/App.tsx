@@ -4,6 +4,7 @@ import LoginPage from "./pages/LoginPage";
 import CampaignForm from "./pages/CampaignForm";
 import CampaignList from "./pages/CampaignList";
 import AudiencePage from "./pages/AudiencePage";
+import TemplatesPage from "./pages/TemplatesPage";
 
 type Health = { status: string; service: string };
 
@@ -14,7 +15,9 @@ function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [page, setPage] = useState<"campaigns" | "audience">("campaigns");
+  const [page, setPage] = useState<"campaigns" | "audience" | "templates">(
+  "campaigns"
+);
 
   useEffect(() => {
     if (!loggedIn) return;
@@ -57,6 +60,10 @@ function App() {
   <button onClick={() => setPage("audience")} disabled={page === "audience"}>
     Audience
   </button>
+  {" "}
+  <button onClick={() => setPage("templates")} disabled={page === "templates"}>
+    Templates
+  </button>
 </div>
 
 {page === "campaigns" && (
@@ -66,6 +73,7 @@ function App() {
   </>
 )}
 {page === "audience" && <AudiencePage />}
+{page === "templates" && <TemplatesPage />}
     </main>
   );
 }
