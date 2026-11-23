@@ -43,7 +43,15 @@ def translate(request: TranslateRequest):
             detail="Unsupported language. Use one of: "
             + ", ".join(SUPPORTED_LANGUAGES),
         )
-    translated, provider = translate_text(request.text, request.target_language)
+    try:
+        translated, provider = translate_text(
+            request.text, request.target_language
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="Translation service is unavailable. Try again later.",
+        )
     return TranslateResponse(
         original_text=request.text,
         target_language=request.target_language,

@@ -1,3 +1,5 @@
+from deep_translator import GoogleTranslator
+
 # Languages the platform supports (code -> name)
 SUPPORTED_LANGUAGES = {
     "en": "English",
@@ -8,9 +10,9 @@ SUPPORTED_LANGUAGES = {
 
 
 def translate_text(text: str, target_language: str) -> tuple[str, str]:
-    """Placeholder translator. Step 2 replaces this with a real provider.
+    """Translate text into the target language.
 
     Returns (translated_text, provider_name).
     """
-    language_name = SUPPORTED_LANGUAGES[target_language]
-    return f"[{language_name}] {text}", "placeholder"
+    translator = GoogleTranslator(source="auto", target=target_language)
+    return translator.translate(text), "google"
