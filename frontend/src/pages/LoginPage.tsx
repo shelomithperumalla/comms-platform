@@ -27,33 +27,29 @@ function LoginPage({ onLogin }: Props) {
   }
 
   return (
-    <main style={{ padding: 32, fontFamily: "sans-serif", maxWidth: 360 }}>
+    <main className="login-card">
       <h1>Login</h1>
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 12 }}>
           <label>Email</label>
-          <br />
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            style={{ width: "100%", padding: 8 }}
           />
         </div>
         <div style={{ marginBottom: 12 }}>
           <label>Password</label>
-          <br />
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            style={{ width: "100%", padding: 8 }}
           />
         </div>
         {error && <p style={{ color: "crimson" }}>{error}</p>}
-        <button type="submit" disabled={loading} style={{ padding: "8px 16px" }}>
+        <button type="submit" disabled={loading}>
           {loading ? "Logging in..." : "Login"}
         </button>
       </form>
