@@ -44,7 +44,7 @@ def _get_client():
     return _client
 
 
-FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash")
+FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
 
 
 def ask_llm(system: str, prompt: str, as_json: bool = False) -> str:
