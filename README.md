@@ -6,4 +6,4 @@ A full-stack platform for creating, translating, personalizing, distributing, an
 React + TypeScript (frontend), Django REST Framework (backend), FastAPI (AI service), PostgreSQL, Redis, Celery.
 
 ## Status
-Work in progress: Week 1 (environment setup).
+Work in progress
