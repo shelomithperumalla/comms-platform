@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { api } from "../api/client";
 import type { Campaign } from "../types";
+import PageHeader from "../components/PageHeader";
 
 const schema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   objective: z.string().min(5, "Please describe the objective"),
   location: z.string().optional(),
-  segment: z.string().optional(),
-  scheduled_at: z.string().optional(),
+  segment: z.string().min(1, "Choose an audience"),
+  scheduled_at: z.string().min(1, "Pick a schedule date and time"),
   channels: z.array(z.string()).min(1, "Choose at least one channel"),
   key_message: z.string().min(5, "Key message is required"),
 });
@@ -35,28 +38,37 @@ const emptyValues: FormValues = {
   key_message: "",
 };
 
-// Turn the server's UTC time into the format a datetime-local box needs
 function toLocalInput(iso: string | null) {
   if (!iso) return "";
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const fieldStyle = { width: "100%", padding: 8 };
-const errorStyle = { color: "crimson", margin: "4px 0 0" };
+const inputClass =
+  "w-full rounded-2xl border border-line bg-card px-4 py-3 text-sm outline-none focus:border-brand";
 
-type Props = {
-  editing: Campaign | null;
-  onSaved: () => void;
-  onCancelEdit: () => void;
-};
+function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium">{label}</label>
+      {children}
+      {error && <p className="mt-1.5 text-sm text-clay">{error}</p>}
+    </div>
+  );
+}
 
-function CampaignForm({ editing, onSaved, onCancelEdit }: Props) {
+export default function CampaignForm() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const navState = location.state as {
+  campaign?: Campaign;
+  prefill?: { key_message?: string; segment?: number };
+} | null;
+  const editing = navState?.campaign ?? null;
+  const prefill = navState?.prefill;
+
   const [segments, setSegments] = useState<Segment[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const {
@@ -64,12 +76,8 @@ function CampaignForm({ editing, onSaved, onCancelEdit }: Props) {
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: emptyValues,
-  });
+  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: emptyValues });
 
-  // Load the segments for the "Audience" dropdown
   useEffect(() => {
     api
       .get<Segment[]>("/segments/")
@@ -77,11 +85,8 @@ function CampaignForm({ editing, onSaved, onCancelEdit }: Props) {
       .catch(() => setSegments([]));
   }, []);
 
-  // When "Edit" is clicked, fill the form with that campaign
   useEffect(() => {
     if (editing) {
-      setMessage(null);
-      setError(null);
       reset({
         title: editing.title,
         objective: editing.objective,
@@ -91,123 +96,115 @@ function CampaignForm({ editing, onSaved, onCancelEdit }: Props) {
         channels: editing.channels ?? [],
         key_message: editing.key_message,
       });
-    } else {
-      reset(emptyValues);
+        } else {
+      reset({
+        ...emptyValues,
+        key_message: prefill?.key_message ?? "",
+        segment: prefill?.segment ? String(prefill.segment) : "",
+      });
     }
-  }, [editing, reset]);
+  }, [editing, prefill, reset]);
 
   async function onSubmit(values: FormValues) {
-    setMessage(null);
     setError(null);
     const payload = {
       title: values.title,
       objective: values.objective,
       location: values.location ?? "",
-      segment: values.segment ? Number(values.segment) : null,
-      scheduled_at: values.scheduled_at
-        ? new Date(values.scheduled_at).toISOString()
-        : null,
+      segment: Number(values.segment),
+      scheduled_at: new Date(values.scheduled_at).toISOString(),
       channels: values.channels,
       key_message: values.key_message,
     };
     try {
       if (editing) {
         await api.patch(`/campaigns/${editing.id}/`, payload);
-        setMessage("Campaign updated.");
       } else {
         await api.post("/campaigns/", payload);
-        setMessage("Campaign saved as draft.");
       }
-      reset(emptyValues);
-      onSaved();
+      navigate("/campaigns");
     } catch {
       setError("Could not save the campaign. Check the fields and try again.");
     }
   }
 
   return (
-    <section style={{ maxWidth: 480, margin: "24px auto", textAlign: "left" }}>
-      <h2>{editing ? "Edit Campaign" : "Create Campaign"}</h2>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <div style={{ marginBottom: 12 }}>
-          <label>Title</label>
-          <input {...register("title")} style={fieldStyle} />
-          {errors.title && <p style={errorStyle}>{errors.title.message}</p>}
+    <div>
+      <PageHeader
+        eyebrow={editing ? "Edit campaign" : "Create campaign"}
+        title={editing ? "Refine this drive" : "Plan a new drive"}
+        subtitle="Set the objective, audience, channels and schedule. Content comes next in the studio."
+      />
+
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="max-w-2xl space-y-5 rounded-card border border-line bg-card p-6 md:p-8"
+      >
+        <Field label="Title" error={errors.title?.message}>
+          <input {...register("title")} className={inputClass} />
+        </Field>
+
+        <Field label="Objective" error={errors.objective?.message}>
+          <textarea {...register("objective")} rows={3} className={inputClass} />
+        </Field>
+
+        <Field label="Location">
+          <input {...register("location")} className={inputClass} />
+        </Field>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field label="Audience" error={errors.segment?.message}>
+            <select {...register("segment")} className={inputClass}>
+              <option value="">Select a segment</option>
+              {segments.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.member_count} people)
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Schedule (date and time)" error={errors.scheduled_at?.message}>
+            <input type="datetime-local" {...register("scheduled_at")} className={inputClass} />
+          </Field>
         </div>
 
-        <div style={{ marginBottom: 12 }}>
-          <label>Objective</label>
-          <textarea {...register("objective")} rows={3} style={fieldStyle} />
-          {errors.objective && (
-            <p style={errorStyle}>{errors.objective.message}</p>
-          )}
-        </div>
-
-        <div style={{ marginBottom: 12 }}>
-          <label>Location</label>
-          <input {...register("location")} style={fieldStyle} />
-        </div>
-
-        <div style={{ marginBottom: 12 }}>
-          <label>Audience</label>
-          <select {...register("segment")} style={fieldStyle}>
-            <option value="">-- Select a segment --</option>
-            {segments.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} ({s.member_count} people)
-              </option>
+        <Field label="Channels" error={errors.channels?.message}>
+          <div className="flex flex-wrap gap-2">
+            {CHANNELS.map((c) => (
+              <label key={c.value}>
+                <input type="checkbox" value={c.value} {...register("channels")} className="peer sr-only" />
+                <span className="inline-block cursor-pointer rounded-full border border-line px-4 py-2 text-sm font-medium text-muted peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white">
+                  {c.label}
+                </span>
+              </label>
             ))}
-          </select>
-        </div>
+          </div>
+        </Field>
 
-        <div style={{ marginBottom: 12 }}>
-          <label>Schedule (date and time)</label>
-          <input
-            type="datetime-local"
-            {...register("scheduled_at")}
-            style={fieldStyle}
-          />
-        </div>
+        <Field label="Key message" error={errors.key_message?.message}>
+          <textarea {...register("key_message")} rows={3} className={inputClass} />
+        </Field>
 
-        <div style={{ marginBottom: 12 }}>
-          <p style={{ margin: "0 0 4px", fontWeight: 600, fontSize: "0.9rem" }}>
-            Channels
-          </p>
-          {CHANNELS.map((c) => (
-            <label key={c.value}>
-              <input type="checkbox" value={c.value} {...register("channels")} />{" "}
-              {c.label}
-            </label>
-          ))}
-          {errors.channels && (
-            <p style={errorStyle}>{errors.channels.message}</p>
-          )}
-        </div>
+        {error && <p className="rounded-2xl bg-clay-soft p-3 text-sm text-clay">{error}</p>}
 
-        <div style={{ marginBottom: 12 }}>
-          <label>Key message</label>
-          <textarea {...register("key_message")} rows={3} style={fieldStyle} />
-          {errors.key_message && (
-            <p style={errorStyle}>{errors.key_message.message}</p>
-          )}
-        </div>
-
-        {message && <p style={{ color: "green" }}>{message}</p>}
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
-
-        <div className="form-actions">
-          <button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : editing ? "Update" : "Submit"}
+        <div className="flex items-center gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="rounded-full bg-brand px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-60"
+          >
+            {isSubmitting ? "Saving..." : editing ? "Update campaign" : "Save campaign"}
           </button>
-          {editing && (
-            <button type="button" className="ghost" onClick={onCancelEdit}>
-              Cancel
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => navigate("/campaigns")}
+            className="rounded-full border border-line px-6 py-2.5 text-sm font-medium hover:bg-paper"
+          >
+            Cancel
+          </button>
         </div>
       </form>
-    </section>
+    </div>
   );
 }
-
-export default CampaignForm;

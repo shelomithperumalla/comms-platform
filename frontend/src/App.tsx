@@ -7,6 +7,7 @@ import AudiencePage from "./pages/AudiencePage";
 import TemplatesPage from "./pages/TemplatesPage";
 import Placeholder from "./pages/Placeholder";
 import AppShell from "./components/AppShell";
+import Dashboard from "./pages/Dashboard";
 
 function App() {
   const [loggedIn, setLoggedIn] = useState(
@@ -28,16 +29,9 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<AppShell onLogout={handleLogout} />}>
-          <Route path="/dashboard" element={<Placeholder title="Dashboard" />} />
-          <Route
-            path="/campaigns"
-            element={
-              <>
-                <CampaignForm onSaved={() => setRefreshKey((k) => k + 1)} />
-                <CampaignList refreshKey={refreshKey} />
-              </>
-            }
-          />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/campaigns" element={<CampaignList />} />
+          <Route path="/campaigns/new" element={<CampaignForm />} />
           <Route path="/studio" element={<Placeholder title="Content Studio" />} />
           <Route path="/audiences" element={<AudiencePage />} />
           <Route path="/analytics" element={<Placeholder title="Analytics" />} />

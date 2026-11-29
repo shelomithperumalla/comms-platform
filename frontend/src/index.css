@@ -3,29 +3,24 @@
 @import "@fontsource-variable/fraunces";
 
 @theme {
-  /* fonts */
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-serif: "Fraunces Variable", Georgia, serif;
 
-  /* surfaces and text */
-  --color-paper: #faf6ef;      /* warm off-white page background */
-  --color-card: #fffdf9;       /* card background */
-  --color-line: #e8e0d0;       /* subtle borders */
-  --color-ink: #1f2a24;        /* main text */
-  --color-muted: #6b7466;      /* secondary text */
+  --color-paper: #f8f7f3;
+  --color-card: #ffffff;
+  --color-line: #e6e3da;
+  --color-ink: #16231f;
+  --color-muted: #5f6b66;
 
-  /* deep green (primary) */
-  --color-brand: #1f5d46;
-  --color-brand-dark: #174a37;
-  --color-brand-soft: #e3efe8;
+  --color-brand: #1d5a4a;
+  --color-brand-dark: #154538;
+  --color-brand-soft: #e6eeea;
 
-  /* terracotta (accent) */
-  --color-clay: #c4623f;
-  --color-clay-soft: #f8e6dd;
+  --color-clay: #c2571a;
+  --color-clay-soft: #fbe9dc;
 
-  /* corner radii */
-  --radius-card: 16px;
-  --radius-control: 12px;
+  --radius-card: 24px;
+  --radius-control: 16px;
 }
 
 body {

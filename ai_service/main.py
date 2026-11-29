@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from translator import SUPPORTED_LANGUAGES, translate_text
+from m2_routes import router as m2_router  # NEW
 
 app = FastAPI(
     title="Comms Platform AI Service",
@@ -9,6 +10,8 @@ app = FastAPI(
     "sentiment analysis and content quality validation.",
     version="0.1.0",
 )
+
+app.include_router(m2_router)  # NEW
 
 
 class TranslateRequest(BaseModel):
