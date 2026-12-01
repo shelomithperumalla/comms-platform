@@ -87,6 +87,8 @@ def parse_json(raw: str) -> dict:
         data = json.loads(raw)
     except json.JSONDecodeError:
         raise HTTPException(502, "The AI model returned an unreadable answer. Try again.")
+    if isinstance(data, list):
+        data = {"issues": data}
     if not isinstance(data, dict):
         raise HTTPException(502, "The AI model returned an unexpected answer. Try again.")
     return data
@@ -286,7 +288,7 @@ def review(body: ReviewIn):
         "key issues: an array of objects with severity (high, medium or low) and text (short, in English). "
         "Check for: unverified or risky medical, legal or emergency claims; fear-mongering; "
         "discriminatory or hateful wording; personal data; missing call to action; unclear sender. "
-        "Use high only for harmful or clearly unsafe content. Return an empty array if there is nothing to flag. "
+        'Use high only for harmful or clearly unsafe content. If there is nothing to flag, return {"issues": []}. '
         f"{DATA_RULE}"
     )
     ai_checked = True
@@ -299,10 +301,10 @@ def review(body: ReviewIn):
                 "source": "ai",
                 "text": str(item.get("text", ""))[:200],
             })
-    except HTTPException:
+    except HTTPException as exc:
         ai_checked = False
         issues.append({"severity": "medium", "source": "system",
-                       "text": "The AI compliance check could not run, so this message is not cleared."})
+                       "text": f"The AI compliance check could not run, so this message is not cleared. ({str(exc.detail)[:150]})"})
 
     weights = {"high": 30, "medium": 12, "low": 4}
     score = max(0, 100 - sum(weights[i["severity"]] for i in issues))
