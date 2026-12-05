@@ -45,18 +45,22 @@ def _get_client():
 
 
 FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
-
-
+MODELS = [
+    re.sub(r"^models/", "", m.strip().strip("'\""))
+    for m in os.getenv("GEMINI_MODELS", f"{MODEL},{FALLBACK_MODEL}").split(",")
+]
+MODELS = [m for m in MODELS if re.fullmatch(r"[a-z0-9][a-z0-9.\-]*", m)]
 def ask_llm(system: str, prompt: str, as_json: bool = False) -> str:
     config = types.GenerateContentConfig(
         system_instruction=system,
         temperature=0.3 if as_json else 0.7,
         response_mime_type="application/json" if as_json else "text/plain",
     )
-    models = [MODEL] if FALLBACK_MODEL == MODEL else [MODEL, FALLBACK_MODEL]
+    models = list(dict.fromkeys(MODELS if "MODELS" in globals() else [MODEL, FALLBACK_MODEL]))
     last_error = ""
+    quota_hit = False
     for model in models:
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 response = _get_client().models.generate_content(
                     model=model, contents=prompt, config=config
@@ -66,12 +70,21 @@ def ask_llm(system: str, prompt: str, as_json: bool = False) -> str:
                 raise
             except Exception as exc:
                 last_error = str(exc)
+                if "429" in last_error or "RESOURCE_EXHAUSTED" in last_error:
+                    quota_hit = True
+                    break  # this model's quota is used up, so try the next model
                 temporary = any(
-                    word in last_error for word in ("503", "429", "UNAVAILABLE", "overloaded")
+                    word in last_error
+                    for word in ("503", "UNAVAILABLE", "overloaded", "timed out", "Timeout", "timeout", "DEADLINE")
                 )
                 if not temporary:
-                    break  # not a busy-server problem, so try the next model
+                    break
                 time.sleep(1.5 * (attempt + 1))
+    if quota_hit:
+        raise HTTPException(
+            429,
+            "AI usage limit reached for now. Wait a few minutes (or until tomorrow if the daily limit is used up), then try again.",
+        )
     raise HTTPException(502, f"The AI model is busy or unavailable: {last_error[:200]}")
 
 
@@ -147,15 +160,8 @@ class TranslateIn(BaseModel):
 
 
 def google_translate(text: str, source: str, target: str) -> str:
-    """Try the free translator twice before giving up."""
-    last_error = None
-    for _ in range(2):
-        try:
-            return GoogleTranslator(source=source, target=target).translate(text) or ""
-        except Exception as exc:
-            last_error = exc
-            time.sleep(1.5)
-    raise last_error
+    """One quick attempt with the free translator; the caller falls back to Gemini."""
+    return GoogleTranslator(source=source, target=target).translate(text) or ""
 
 
 @router.post("/translate")

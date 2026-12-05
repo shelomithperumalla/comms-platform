@@ -8,6 +8,7 @@ import TemplatesPage from "./pages/TemplatesPage";
 import Placeholder from "./pages/Placeholder";
 import AppShell from "./components/AppShell";
 import Dashboard from "./pages/Dashboard";
+import ContentStudio from "./pages/ContentStudio";
 
 function App() {
   const [loggedIn, setLoggedIn] = useState(
@@ -32,7 +33,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/campaigns" element={<CampaignList />} />
           <Route path="/campaigns/new" element={<CampaignForm />} />
-          <Route path="/studio" element={<Placeholder title="Content Studio" />} />
+          <Route path="/studio" element={<ContentStudio />} />
           <Route path="/audiences" element={<AudiencePage />} />
           <Route path="/analytics" element={<Placeholder title="Analytics" />} />
           <Route path="/templates" element={<TemplatesPage />} />

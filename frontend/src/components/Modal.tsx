@@ -6,16 +6,18 @@ export default function Modal({
   subtitle,
   onClose,
   children,
+  wide = false,
 }: {
   title: string;
   subtitle?: string;
   onClose: () => void;
   children: ReactNode;
+  wide?: boolean;
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card bg-paper p-6 shadow-xl">
+      <div className={`relative max-h-[90vh] w-full ${wide ? "max-w-3xl" : "max-w-lg"} overflow-y-auto rounded-card bg-paper p-6 shadow-xl`}>
         <button
           onClick={onClose}
           aria-label="Close"

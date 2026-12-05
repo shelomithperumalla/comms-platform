@@ -5,7 +5,7 @@ const BASE_URL = "http://127.0.0.1:8000/api";
 // One shared Axios instance: every API call in the app goes through this.
 export const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 10000,
+  timeout: 120000,
 });
 
 // Attach the login token to every request automatically
