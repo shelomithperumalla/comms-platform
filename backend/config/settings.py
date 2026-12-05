@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "accounts",
     "audiences",
     "campaigns",
+    "delivery",
 ]
 
 MIDDLEWARE = [
@@ -160,3 +161,19 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
 }
 AI_SERVICE_URL = "http://127.0.0.1:8001"
+# --- Email (console backend prints emails in the terminal; switch later for real sending) ---
+DEFAULT_FROM_EMAIL = config(
+    "DEFAULT_FROM_EMAIL", default="Comms Platform <no-reply@comms-platform.local>"
+)
+# Simulated channels fail this fraction of the time, to demonstrate retries
+DEMO_FAILURE_RATE = config("DEMO_FAILURE_RATE", default=0.15, cast=float)
+# Celery: background tasks, using Redis as the message queue
+CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://127.0.0.1:6379/0")
+CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default="redis://127.0.0.1:6379/1")
+CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "dispatch-due-campaigns": {
+        "task": "delivery.tasks.dispatch_due_campaigns",
+        "schedule": 60.0,  # check once a minute
+    },
+}

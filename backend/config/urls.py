@@ -15,4 +15,5 @@ urlpatterns = [
     path("api/", include(router.urls)),
     path("api/", include("audiences.urls")),
     path("api/", include("campaigns.urls")),
+    path("api/", include("delivery.urls")),
 ]
