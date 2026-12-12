@@ -31,11 +31,11 @@ def is_demo(channel):
     return True
 
 
-def send_email(member, subject, text):
+def send_email(member, subject, text, html=None):
     if not member.email:
         raise ChannelError("Member has no email address")
     send_mail(
-        subject, text, settings.DEFAULT_FROM_EMAIL, [member.email]
+        subject, text, settings.DEFAULT_FROM_EMAIL, [member.email], html_message=html
     )
 
 

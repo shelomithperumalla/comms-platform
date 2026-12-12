@@ -316,3 +316,26 @@ def review(body: ReviewIn):
     score = max(0, 100 - sum(weights[i["severity"]] for i in issues))
     passed = ai_checked and score >= 70 and not any(i["severity"] == "high" for i in issues)
     return {"passed": passed, "score": score, "issues": issues, "ai_checked": ai_checked}
+class SentimentIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+    language: str = "en"
+
+
+@router.post("/sentiment")
+def sentiment(body: SentimentIn):
+    system = (
+        "You classify the sentiment of short feedback messages written by people "
+        "who received a public awareness campaign message. The feedback may be in "
+        "English or any Indian language. Reply ONLY with JSON in this form: "
+        '{"sentiment": "positive" or "neutral" or "negative", '
+        '"score": a number from -1 (very negative) to 1 (very positive)}.'
+    )
+    data = parse_json(ask_llm(system, body.text, as_json=True))
+    label = str(data.get("sentiment", "neutral")).lower()
+    if label not in ("positive", "neutral", "negative"):
+        label = "neutral"
+    try:
+        score = max(-1.0, min(1.0, float(data.get("score", 0))))
+    except (TypeError, ValueError):
+        score = 0.0
+    return {"sentiment": label, "score": score}

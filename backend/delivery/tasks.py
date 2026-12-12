@@ -1,11 +1,35 @@
+import requests
 from celery import shared_task
+from django.conf import settings
 from django.utils import timezone
+from django.utils.html import escape, linebreaks
 
 from audiences.models import AudienceMember
 from campaigns.models import Campaign
 
 from .channels import ChannelError, has_consent, is_demo, send_message
-from .models import Delivery
+from .models import Delivery, Feedback
+
+MAX_ATTEMPTS = 3
+@shared_task(bind=True)
+def analyze_feedback(self, feedback_id):
+    """Ask the AI service whether a piece of feedback is positive, neutral or negative."""
+    fb = Feedback.objects.select_related("delivery").get(pk=feedback_id)
+    base = getattr(settings, "AI_SERVICE_URL", "http://127.0.0.1:8001")
+    try:
+        resp = requests.post(
+            f"{base}/ai/sentiment",
+            json={"text": fb.text, "language": fb.delivery.language},
+            timeout=60,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+    except requests.RequestException as exc:
+        raise self.retry(exc=exc, countdown=10, max_retries=3)
+    fb.sentiment = data["sentiment"]
+    fb.score = data["score"]
+    fb.save(update_fields=["sentiment", "score"])
+    return fb.sentiment
 
 MAX_ATTEMPTS = 3
 
@@ -96,3 +120,24 @@ def dispatch_due_campaigns():
     for campaign_id in ids:
         send_campaign.delay(campaign_id)
     return {"dispatched": ids}
+@shared_task(bind=True, max_retries=3, default_retry_delay=10)
+def score_feedback_sentiment(self, feedback_id):
+    try:
+        feedback = Feedback.objects.get(id=feedback_id)
+    except Feedback.DoesNotExist:
+        return
+
+    try:
+        response = requests.post(
+            f"{settings.AI_SERVICE_URL}/ai/sentiment",
+            json={"text": feedback.text},
+            timeout=10,
+        )
+        response.raise_for_status()
+        data = response.json()
+    except requests.RequestException as exc:
+        raise self.retry(exc=exc)
+
+    feedback.sentiment = data["sentiment"]
+    feedback.score = data["score"]
+    feedback.save(update_fields=["sentiment", "score"])

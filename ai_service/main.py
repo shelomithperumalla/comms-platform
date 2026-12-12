@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-
+from sentiment import router as sentiment_router
 from translator import SUPPORTED_LANGUAGES, translate_text
 from m2_routes import router as m2_router  # NEW
 
@@ -11,6 +11,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
+app.include_router(sentiment_router)
 app.include_router(m2_router)  # NEW
 
 

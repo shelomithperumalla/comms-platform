@@ -51,3 +51,36 @@ class Delivery(models.Model):
 
     def __str__(self):
         return f"{self.campaign_id} -> {self.member_id} via {self.channel} ({self.status})"
+class EngagementEvent(models.Model):
+    class Kind(models.TextChoices):
+        OPEN = "open", "Open"
+        CLICK = "click", "Click"
+
+    delivery = models.ForeignKey(
+        Delivery, on_delete=models.CASCADE, related_name="events"
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    is_demo = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+class Feedback(models.Model):
+    class Sentiment(models.TextChoices):
+        POSITIVE = "positive", "Positive"
+        NEUTRAL = "neutral", "Neutral"
+        NEGATIVE = "negative", "Negative"
+
+    delivery = models.ForeignKey(
+        Delivery, on_delete=models.CASCADE, related_name="feedback"
+    )
+    text = models.TextField()
+    sentiment = models.CharField(
+        max_length=10, choices=Sentiment.choices, blank=True
+    )  # filled in by the AI step
+    score = models.FloatField(null=True, blank=True)  # -1 (negative) to +1 (positive)
+    is_demo = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]

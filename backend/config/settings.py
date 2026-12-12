@@ -177,3 +177,5 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 60.0,  # check once a minute
     },
 }
+PUBLIC_BASE_URL = config("PUBLIC_BASE_URL", default="http://127.0.0.1:8000")
+TRACKING_LANDING_URL = config("TRACKING_LANDING_URL", default="http://localhost:5173/")

@@ -7,6 +7,8 @@ BASE = "http://127.0.0.1:8000/api"
 email = input("Email: ")
 password = getpass.getpass("Password: ")
 r = requests.post(f"{BASE}/auth/login/", json={"email": email, "password": password})
+if r.status_code != 200:
+    raise SystemExit(f"Login failed: {r.status_code} {r.text}")
 H = {"Authorization": f"Bearer {r.json()['access']}"}
 
 r = requests.post(f"{BASE}/campaigns/4/send/", headers=H)
