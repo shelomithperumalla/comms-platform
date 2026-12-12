@@ -1,11 +1,13 @@
 from django.db.models import Q
 from rest_framework import generics, mixins, permissions, viewsets
+from rest_framework.exceptions import NotFound
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import User
 from .permissions import IsAdministrator
 from .serializers import (
     LoginSerializer,
+    OrganizationSerializer,
     RegisterSerializer,
     UserManagementSerializer,
     UserSerializer,
@@ -26,6 +28,24 @@ class MeView(generics.RetrieveAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class OrganizationView(generics.RetrieveUpdateAPIView):
+    """Anyone logged in can read their organization; only administrators edit it."""
+
+    serializer_class = OrganizationSerializer
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [permissions.IsAuthenticated()]
+        return [IsAdministrator()]
+
+    def get_object(self):
+        org = self.request.user.organization
+        if org is None:
+            raise NotFound("You are not part of an organization yet.")
+        return org
 
 
 class UserViewSet(

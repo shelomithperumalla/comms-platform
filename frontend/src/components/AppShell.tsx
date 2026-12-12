@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../api/client";
 import { NavLink, Outlet } from "react-router-dom";
 import {
   LayoutDashboard, Megaphone, PlusCircle, Users, PenLine, BarChart3,
@@ -74,45 +75,82 @@ function SidebarContent({
   );
 }
 
-export default function AppShell({
-  onLogout,
-  user = { name: "Team member", role: "Admin" },
-}: {
-  onLogout: () => void;
-  user?: User;
-}) {
+const ROLE_LABELS: Record<string, string> = {
+  administrator: "Administrator",
+  campaign_manager: "Campaign Manager",
+  communication_team: "Communication Team",
+};
+
+export default function AppShell({ onLogout }: { onLogout: () => void }) {
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<User>({ name: "...", role: "" });
+
+  useEffect(() => {
+    api
+      .get("/auth/me/")
+      .then((res) => {
+        const me = res.data;
+        const fullName = `${me.first_name} ${me.last_name}`.trim();
+        setUser({
+          name: fullName || me.email.split("@")[0],
+          role: ROLE_LABELS[me.role] ?? me.role,
+        });
+      })
+      .catch(() => setUser({ name: "Team member", role: "" }));
+  }, []);
 
   return (
-    <div className="min-h-screen md:flex">
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 border-r border-line bg-card md:block">
-        <SidebarContent user={user} onLogout={onLogout} />
+    <div className="min-h-screen bg-white">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-line bg-white lg:block">
+        <SidebarContent
+          user={user}
+          onLogout={onLogout}
+        />
       </aside>
 
-      <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between border-b border-line bg-card px-4 py-3 md:hidden">
-          <p className="font-serif text-lg">Comms</p>
-          <button onClick={() => setOpen(true)} aria-label="Open menu">
-            <Menu size={22} />
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            className="absolute inset-0 bg-ink/30"
+            onClick={() => setOpen(false)}
+          />
+          <aside className="absolute inset-y-0 left-0 w-64 border-r border-line bg-white">
+            <button
+              type="button"
+              aria-label="Close menu"
+              className="absolute right-4 top-5 z-10 text-muted hover:text-clay"
+              onClick={() => setOpen(false)}
+            >
+              <X size={20} />
+            </button>
+            <SidebarContent
+              user={user}
+              onNavigate={() => setOpen(false)}
+              onLogout={onLogout}
+            />
+          </aside>
+        </div>
+      )}
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 flex h-16 items-center border-b border-line bg-white/95 px-4 backdrop-blur lg:hidden">
+          <button
+            type="button"
+            aria-label="Open menu"
+            className="text-muted hover:text-clay"
+            onClick={() => setOpen(true)}
+          >
+            <Menu size={24} />
           </button>
+          <span className="ml-3 font-serif text-lg">Comms</span>
         </header>
 
-        <main className="mx-auto max-w-6xl p-5 md:p-10">
+        <main>
           <Outlet />
         </main>
       </div>
-
-      {open && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-0 h-full w-72 bg-card">
-            <button className="absolute right-3 top-3" onClick={() => setOpen(false)} aria-label="Close menu">
-              <X size={20} />
-            </button>
-            <SidebarContent user={user} onNavigate={() => setOpen(false)} onLogout={onLogout} />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

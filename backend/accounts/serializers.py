@@ -2,7 +2,7 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import User
+from .models import Organization, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -68,3 +68,8 @@ class UserManagementSerializer(serializers.ModelSerializer):
                     "or deactivate your own account."
                 )
         return attrs
+class OrganizationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Organization
+        fields = ("id", "name", "org_type")
+        read_only_fields = ("id",)
