@@ -2,7 +2,6 @@
 
 A full-stack platform for planning public awareness campaigns, creating them in many languages with AI, delivering them across several channels, and measuring how people respond. Built as an 8-week project in four milestones.
 
-> **Author:** [Your Name] · **Course / College:** [Your College] · **Guide:** [Guide Name]
 
 ## Why this project
 
